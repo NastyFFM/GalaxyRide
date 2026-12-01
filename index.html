@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Galaxy Ride</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(24px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+  h1{margin:0;font-size:22px;letter-spacing:.35em;font-weight:300;text-transform:uppercase}
+  h1 b{font-weight:800}
+  #hint{font-size:15px;opacity:.85;text-align:center;transition:opacity .4s}
+  #hint .hand{font-size:42px;display:block;animation:pinch 1.4s ease-in-out infinite}
+  @keyframes pinch{0%,100%{transform:scale(.8)}50%{transform:scale(1.25)}}
+  #speed{font-size:12px;letter-spacing:.2em;opacity:.6;font-variant-numeric:tabular-nums}
+  #win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(20,40,160,.35),rgba(0,0,0,.75));opacity:0;pointer-events:none;transition:opacity .5s}
+  #win.show{opacity:1;pointer-events:auto}
+  .card{background:rgba(10,14,40,.85);border:1px solid rgba(120,160,255,.4);border-radius:24px;padding:32px 28px;max-width:320px;width:calc(100% - 32px);text-align:center;box-shadow:0 0 60px rgba(80,120,255,.45);transform:scale(.85);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+  #win.show .card{transform:scale(1)}
+  .card .icon{font-size:72px;line-height:1}
+  .card .won{font-size:12px;letter-spacing:.3em;opacity:.7;margin-top:14px;text-transform:uppercase}
+  .card h2{margin:6px 0 8px;font-size:28px}
+  .card p{margin:0 0 22px;opacity:.85;line-height:1.4}
+  button{font:inherit;font-weight:700;color:#fff;background:#1428a0;border:0;border-radius:999px;padding:14px 30px;font-size:16px;cursor:pointer}
+  button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>Galaxy <b>Ride</b></h1>
+  <div id="hint"><span class="hand">🤏</span>Pinch auseinander &amp; loslassen –<br>je schneller, desto weiter fliegst du!<br><small style="opacity:.6">Desktop: Mausrad / Trackpad-Zoom</small></div>
+  <div id="speed"></div>
+</div>
+<div id="win" role="dialog" aria-live="polite">
+  <div class="card">
+    <div class="icon" id="wIcon"></div>
+    <div class="won">Gelandet auf</div>
+    <h2 id="wName"></h2>
+    <p id="wText"></p>
+    <button id="again">Nochmal fliegen 🚀</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+// ponytail: emoji as icons — swap for official Samsung assets (PNG) via a texture loader if needed
+const SERVICES = [
+  ['✨','Galaxy AI','Live Translate, Circle to Search & mehr.','#7b5cff'],
+  ['❤️','Samsung Health','Dein Coach für Fitness, Schlaf & Wohlbefinden.','#19c37d'],
+  ['🏠','SmartThings','Dein ganzes Zuhause in einer App.','#15b8f0'],
+  ['💳','Samsung Wallet','Bezahlen, Tickets & Schlüssel – alles im Phone.','#2f6bff'],
+  ['🗣️','Bixby','Dein Sprachassistent – einfach fragen.','#4a8dff'],
+  ['🛍️','Galaxy Store','Apps, Themes & Games exklusiv für Galaxy.','#ff5ca8'],
+  ['☁️','Samsung Cloud','Deine Daten sicher gesichert.','#5fd3ff'],
+  ['🛡️','Samsung Knox','Sicherheit auf Verteidigungsniveau.','#2b3cff'],
+  ['🖥️','Samsung DeX','Dein Phone wird zum Desktop.','#00a3a3'],
+  ['🎧','Galaxy Buds','Kabellos. Kristallklar. ANC.','#c9c9d6'],
+  ['⌚','Galaxy Watch','Gesundheit am Handgelenk.','#ff8a3d'],
+  ['📺','Samsung TV Plus','Gratis-TV mit hunderten Sendern.','#ff3b3b'],
+  ['📝','Samsung Notes','Ideen festhalten – mit S Pen.','#ffb400'],
+  ['🎨','Good Lock','Gestalte dein Galaxy wie du willst.','#b25cff'],
+  ['📤','Quick Share','Dateien blitzschnell teilen.','#3ddcff'],
+  ['📸','Expert RAW','Profi-Fotos direkt vom Galaxy.','#e0e0e0'],
+];
+
+const SPACING = 70, STOP = 16, POOL = 12;
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x02030a, 0.0035);
+const camera = new THREE.PerspectiveCamera(65, 1, 0.1, 2000);
+scene.add(new THREE.AmbientLight(0x6677aa, 0.6));
+const sun = new THREE.PointLight(0xffffff, 2.2, 0, 0); scene.add(sun);
+
+function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// --- Galaxy: star tunnel (wraps around camera) + far spiral disc ---
+const STARS = 5000, R = 260, DEPTH = 900;
+const sPos = new Float32Array(STARS*3), sCol = new Float32Array(STARS*3);
+const tint = [new THREE.Color(0x9fb4ff), new THREE.Color(0xffffff), new THREE.Color(0xffc9e6), new THREE.Color(0x7ff0ff)];
+for (let i=0;i<STARS;i++){
+  const a = Math.random()*Math.PI*2, r = 12 + Math.pow(Math.random(),.6)*R;
+  sPos[i*3]=Math.cos(a)*r; sPos[i*3+1]=Math.sin(a)*r*.6; sPos[i*3+2]=-Math.random()*DEPTH;
+  tint[i%4].toArray(sCol,i*3);
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(sPos,3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(sCol,3));
+const dot = (()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.6)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const starMat = new THREE.PointsMaterial({size:1.6, map:dot, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
+const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+
+// Nebula sprites for colour
+const nebTex = (()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);})();
+const nebulas = [];
+for (let i=0;i<14;i++){
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({map:nebTex, color:new THREE.Color().setHSL(.6+Math.random()*.3,.8,.5), transparent:true, opacity:.35, depthWrite:false, blending:THREE.AdditiveBlending}));
+  m.scale.setScalar(200+Math.random()*250);
+  m.position.set((Math.random()-.5)*500,(Math.random()-.5)*300,-Math.random()*DEPTH);
+  scene.add(m); nebulas.push(m);
+}
+
+// --- Planets ---
+function planetTexture(hex){
+  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  const base=new THREE.Color(hex);
+  for(let y=0;y<256;y++){ const n=Math.sin(y*.09+Math.random()*.4)*.5+.5; const col=base.clone().offsetHSL(0,0,(n-.5)*.35); g.fillStyle=col.getStyle(); g.fillRect(0,y,512,1); }
+  for(let i=0;i<60;i++){ g.fillStyle=`rgba(255,255,255,${Math.random()*.08})`; g.beginPath(); g.ellipse(Math.random()*512,Math.random()*256,20+Math.random()*60,3+Math.random()*8,0,0,7); g.fill(); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function labelTexture([icon,name]){
+  const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');
+  g.fillStyle='rgba(10,16,50,.7)'; g.beginPath(); g.roundRect(4,24,504,112,56); g.fill();
+  g.strokeStyle='rgba(140,170,255,.7)'; g.lineWidth=3; g.stroke();
+  g.font='64px system-ui,"Apple Color Emoji","Segoe UI Emoji"'; g.textBaseline='middle'; g.fillText(icon,30,82);
+  g.fillStyle='#fff'; g.font='bold 46px system-ui,sans-serif'; g.fillText(name,118,84);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const texCache = SERVICES.map(s=>({planet:planetTexture(s[3]), label:labelTexture(s)}));
+// deterministic shuffle so neighbouring planets differ but sequence feels random each round
+const seed = Math.floor(Math.random()*1e6);
+const serviceAt = k => (Math.floor(Math.abs(Math.sin((k+seed)*12.9898)*43758.5453))) % SERVICES.length;
+
+const sphere = new THREE.SphereGeometry(5, 48, 32);
+const ringGeo = new THREE.RingGeometry(6.5, 9.5, 64);
+const planets = [];
+for (let i=0;i<POOL;i++){
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({roughness:.8, metalness:.1}));
+  const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.25, side:THREE.DoubleSide}));
+  ring.rotation.x = 1.25;
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false}));
+  label.scale.set(12,3.75,1); label.position.y = 8.5;
+  g.add(mesh, ring, label); scene.add(g);
+  planets.push({g, mesh, ring, label, k:-1});
+}
+const px = k => (k%2 ? 1 : -1) * 11;
+const py = k => Math.sin(k*1.7)*3;
+function placePlanet(p, k){
+  p.k = k; const s = serviceAt(k);
+  p.svc = s; p.g.position.set(px(k), py(k), -k*SPACING);
+  p.mesh.material.map = texCache[s].planet; p.mesh.material.needsUpdate = true;
+  p.label.material.map = texCache[s].label; p.label.material.needsUpdate = true;
+  p.ring.visible = (k%3===0); p.ring.material.color.set(SERVICES[s][3]);
+}
+
+// --- Game state: s = distance travelled, v = speed ---
+let s, v, phase, target, camX, camY;
+const hint = document.getElementById('hint'), speedEl = document.getElementById('speed');
+const win = document.getElementById('win');
+function reset(){
+  // continue the ride from the planet we landed on
+  const base = target ? target.k : 1;
+  if (!target){ s = 0; camX = 0; camY = 0; }
+  v = 0; phase = 'ready'; target = null;
+  planets.forEach((p,i)=>placePlanet(p, base+i));
+  hint.style.opacity = 1; win.classList.remove('show');
+}
+document.getElementById('again').onclick = reset;
+
+// --- Input: pinch (touch) + wheel / trackpad-pinch (desktop) ---
+let pinch = null, samples = [];
+const K = 0.09; // calibration knob: px/s of finger spread -> units/s
+function pushSample(d){ const t=performance.now(); samples.push([t,d]); while(samples.length && t-samples[0][0]>120) samples.shift(); }
+function releaseRate(){ if(samples.length<2) return 0; const [t0,d0]=samples[0],[t1,d1]=samples[samples.length-1]; return t1>t0 ? (d1-d0)/((t1-t0)/1000) : 0; }
+function launch(rate){
+  const imp = Math.min(Math.abs(rate)*K, 900);
+  if (imp < 25) { phase='ready'; return; }
+  v = Math.max(v, imp); phase = 'flying'; hint.style.opacity = 0;
+}
+const dist = t => Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+addEventListener('touchstart', e=>{ if(e.target.closest('button')) return; e.preventDefault(); if(phase==='ready' && e.touches.length===2){ pinch={last:dist(e.touches)}; samples=[]; pushSample(pinch.last); phase='pinching'; } }, {passive:false});
+addEventListener('touchmove', e=>{ e.preventDefault(); if(phase==='pinching' && e.touches.length===2){ const d=dist(e.touches); s += Math.max(0,d-pinch.last)*.05; pinch.last=d; pushSample(d); } }, {passive:false});
+addEventListener('touchend', e=>{ if(phase==='pinching' && e.touches.length<2){ launch(releaseRate()); pinch=null; } });
+
+let wheelAcc = 0, wheelTimer;
+addEventListener('wheel', e=>{
+  e.preventDefault();
+  if (phase!=='ready' && phase!=='wheeling') return;
+  phase='wheeling';
+  const dy = -e.deltaY * (e.ctrlKey ? 8 : 1); // ctrlKey = trackpad pinch on macOS
+  if (dy>0){ wheelAcc += dy; s += dy*.01; }
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(()=>{ launch(wheelAcc*6); wheelAcc=0; }, 140);
+}, {passive:false});
+addEventListener('gesturestart', e=>e.preventDefault()); // iOS Safari page zoom
+
+// --- Loop ---
+const clock = new THREE.Clock();
+function tick(){
+  const dt = Math.min(clock.getDelta(), .05);
+  if (phase==='flying'){
+    v *= Math.exp(-0.55*dt);          // friction, like a wheel of fortune
+    if (v < 14){                       // pick the next planet we can still stop at
+      const k = Math.floor((s+STOP)/SPACING) + 1;
+      target = planets.find(p=>p.k===k) || planets[0];
+      phase = 'landing';
+    }
+    s += v*dt;
+  } else if (phase==='landing'){
+    const goal = target.k*SPACING - STOP;
+    const a = 3*(goal - s) - 3.4*v;     // ~critically damped spring
+    v += a*dt; s += v*dt;
+    if (Math.abs(goal-s) < .05 && Math.abs(v) < .05){
+      s = goal; v = 0; phase = 'won';
+      const [icon,name,text] = SERVICES[target.svc];
+      wIcon.textContent = icon; wName.textContent = name; wText.textContent = text;
+      win.classList.add('show');
+      navigator.vibrate?.(80);
+    }
+  }
+  // recycle planets behind camera
+  for (const p of planets) if (p.k*SPACING < s - 20 && phase!=='landing'){ placePlanet(p, p.k + POOL); }
+
+  const focus = (phase==='landing'||phase==='won') && target;
+  const tx = focus ? target.g.position.x : 0, ty = focus ? target.g.position.y : 0;
+  camX += (tx-camX)*(1-Math.exp(-2.5*dt)); camY += (ty-camY)*(1-Math.exp(-2.5*dt));
+  const t = clock.elapsedTime;
+  camera.position.set(camX + Math.sin(t*.4)*.4, camY + Math.cos(t*.3)*.3, -s);
+  camera.lookAt(camX, camY, -s - 30);
+  camera.fov = 65 + Math.min(v,600)/600*35; camera.updateProjectionMatrix();
+  sun.position.set(camera.position.x+30, camera.position.y+40, camera.position.z+10);
+
+  // wrap stars + nebulas around camera
+  const cz = camera.position.z;
+  for (let i=0;i<STARS;i++){ const z=sPos[i*3+2]; if (z > cz+5) sPos[i*3+2]-=DEPTH; else if (z < cz-DEPTH+5) sPos[i*3+2]+=DEPTH; }
+  starGeo.attributes.position.needsUpdate = true;
+  starMat.size = 1.6 + Math.min(v,600)/600*4;
+  for (const n of nebulas){ if (n.position.z > cz+50) n.position.z -= DEPTH; }
+  stars.rotation.z += dt*.02;
+
+  for (const p of planets){ p.mesh.rotation.y += dt*.3; }
+  speedEl.textContent = phase==='flying'||phase==='landing' ? `${Math.round(Math.abs(v)*10)} km/s · ${Math.floor(s/SPACING)} Planeten passiert` : '';
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+reset();
+tick();
+</script>
+</body>
+</html>
