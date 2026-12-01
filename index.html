@@ -64,7 +64,7 @@ const SERVICES = [
   ['📸','Expert RAW','Profi-Fotos direkt vom Galaxy.','#e0e0e0'],
 ];
 
-const SPACING = 70, STOP = 16, POOL = 12;
+const SPACING = 70, STOP = 30, POOL = 12;
 
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -203,9 +203,9 @@ function tick(){
     s += v*dt;
   } else if (phase==='landing'){
     const goal = target.k*SPACING - STOP;
-    const a = 3*(goal - s) - 3.4*v;     // ~critically damped spring
+    const a = 5*(goal - s) - 4.5*v;     // ~critically damped spring
     v += a*dt; s += v*dt;
-    if (Math.abs(goal-s) < .05 && Math.abs(v) < .05){
+    if (Math.abs(goal-s) < .3 && Math.abs(v) < .3){
       s = goal; v = 0; phase = 'won';
       const [icon,name,text] = SERVICES[target.svc];
       wIcon.textContent = icon; wName.textContent = name; wText.textContent = text;
