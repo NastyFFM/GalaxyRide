@@ -24,7 +24,8 @@
   .card p{margin:0 0 22px;opacity:.85;line-height:1.4}
   button{font:inherit;font-weight:700;color:#fff;background:#1428a0;border:0;border-radius:999px;padding:14px 30px;font-size:16px;cursor:pointer}
   #fs{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:2;width:44px;height:44px;padding:0;font-size:22px;background:rgba(20,40,160,.55);border:1px solid rgba(140,170,255,.5)}
-  button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  #concept{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;z-index:2;height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;background:rgba(20,40,160,.55);border:1px solid rgba(140,170,255,.5)}
+  #concept:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -33,7 +34,8 @@
   <div id="hint"><span class="hand">🤏</span>Pinch auseinander &amp; loslassen –<br>je schneller, desto weiter fliegst du!<br><small style="opacity:.6">Desktop: Mausrad / Trackpad-Zoom</small></div>
   <div id="speed"></div>
 </div>
-<button id="fs" aria-label="Vollbild" title="Vollbild">⛶</button>
+<a id="concept" href="concept.html">Concept</a>
+<button id="fs"aria-label="Vollbild" title="Vollbild">⛶</button>
 <div id="win" role="dialog" aria-live="polite">
   <div class="card">
     <div class="icon" id="wIcon"></div>
@@ -192,7 +194,7 @@ function launch(rate){
   phase = 'flying'; hint.style.opacity = 0;
 }
 const dist = t => Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
-addEventListener('touchstart', e=>{ if(e.target.closest('button')) return; e.preventDefault(); if(phase==='ready' && e.touches.length===2){ pinch={last:dist(e.touches)}; samples=[]; pushSample(pinch.last); phase='pinching'; } }, {passive:false});
+addEventListener('touchstart', e=>{ if(e.target.closest('button,a')) return; e.preventDefault(); if(phase==='ready' && e.touches.length===2){ pinch={last:dist(e.touches)}; samples=[]; pushSample(pinch.last); phase='pinching'; } }, {passive:false});
 addEventListener('touchmove', e=>{ e.preventDefault(); if(phase==='pinching' && e.touches.length===2){ const d=dist(e.touches); s += Math.max(0,d-pinch.last)*.05; pinch.last=d; pushSample(d); } }, {passive:false});
 addEventListener('touchend', e=>{ if(phase==='pinching' && e.touches.length<2){ launch(releaseRate()); pinch=null; } });
 

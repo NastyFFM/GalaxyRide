@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Galaxy Ride – Konzept</title>
+<style>
+  :root{--blue:#1428a0;--line:rgba(140,170,255,.25);--muted:rgba(255,255,255,.72)}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#03040d radial-gradient(ellipse at 70% -10%,#1b2470 0,#03040d 55%) no-repeat;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  a{color:#9fb4ff}
+  nav{display:flex;justify-content:space-between;align-items:center;padding:20px 16px;max-width:1080px;margin:0 auto}
+  nav .brand{letter-spacing:.35em;text-transform:uppercase;font-weight:300;text-decoration:none;color:#fff}
+  nav .brand b{font-weight:800}
+  .btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:12px 26px}
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  main{max-width:1080px;margin:0 auto;padding:0 16px 80px}
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding:32px 0 72px}
+  .eyebrow{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#9fb4ff}
+  h1{font-size:clamp(34px,5.5vw,58px);line-height:1.05;margin:12px 0 18px;font-weight:800}
+  h1 span{background:linear-gradient(90deg,#9fb4ff,#c99bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:18px;color:var(--muted);max-width:34em;margin:0 0 28px}
+  .phone{justify-self:center;width:min(300px,100%);border-radius:36px;padding:10px;background:#111;border:1px solid #333;box-shadow:0 0 80px rgba(80,120,255,.35)}
+  .phone video{display:block;width:100%;aspect-ratio:448/640;object-fit:cover;border-radius:28px;background:#000}
+  .phone figcaption{font-size:12px;text-align:center;color:var(--muted);padding-top:8px}
+  h2{font-size:28px;margin:0 0 24px}
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .card{background:rgba(12,18,52,.7);border:1px solid var(--line);border-radius:20px;padding:24px}
+  .card .ic{font-size:32px}
+  .card h3{margin:10px 0 6px;font-size:18px}
+  .card p{margin:0;color:var(--muted)}
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .vs .card.new{border-color:rgba(140,170,255,.7);box-shadow:0 0 40px rgba(80,120,255,.25)}
+  .vs ul{margin:10px 0 0;padding-left:20px;color:var(--muted)}
+  ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;counter-reset:s}
+  ol.steps li{counter-increment:s;background:rgba(12,18,52,.7);border:1px solid var(--line);border-radius:20px;padding:24px}
+  ol.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--blue);font-weight:800;margin-bottom:12px}
+  ol.steps b{display:block;margin-bottom:4px}
+  ol.steps span{color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chips span{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:rgba(12,18,52,.7)}
+  .cta{text-align:center}
+  .cta p{color:var(--muted);margin:0 0 22px}
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr;gap:36px;padding-top:12px}
+    .vs{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="./">Galaxy <b>Ride</b></a>
+  <a class="btn" href="./">Jetzt spielen 🚀</a>
+</nav>
+<main>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Konzept · Point of Sale</div>
+      <h1>Das Glücksrad, <span>neu gedacht.</span></h1>
+      <p class="lead">Galaxy Ride ersetzt das klassische Glücksrad am POS. Statt zu drehen, zoomt man sich mit der Pinch-Geste durch die Samsung Galaxy. Wo man landet, entscheidet der eigene Schwung, und jeder Planet ist ein Samsung-Service.</p>
+      <a class="btn" href="./">Live ausprobieren</a>
+    </div>
+    <figure class="phone">
+      <video src="DemoAssets/GalaxyRide480p.mp4" poster="DemoAssets/poster.jpg" autoplay muted loop playsinline controls></video>
+      <figcaption>Screencast des Spiels</figcaption>
+    </figure>
+  </div>
+
+  <section>
+    <h2>Worum es geht</h2>
+    <div class="grid">
+      <div class="card"><div class="ic">🎯</div><h3>Glücksrad ersetzen</h3><p>Die gleiche Spannung wie beim Gewinnspiel am POS, mit einem Impuls, Auslaufen und Landen. Nur zeitgemäß und auf Samsung gemünzt.</p></div>
+      <div class="card"><div class="ic">👆</div><h3>Kinderleicht</h3><p>Eine einzige Geste, keine Erklärung nötig. In Sekunden verstanden, in Sekunden gespielt, ideal für Laufkundschaft.</p></div>
+      <div class="card"><div class="ic">🪐</div><h3>Samsung-Welt entdecken</h3><p>Jeder Planet ist ein Service oder Feature. Beim Flug sieht man das ganze Ökosystem, beim Landen gewinnt man einen Teil davon.</p></div>
+      <div class="card"><div class="ic">🖐️</div><h3>Pinch statt Kurbel</h3><p>Auf einem großen Signage-Touchscreen nutzen wir die Geste, die jeder vom Smartphone kennt. Nicht so altbacken wie Drehen.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Glücksrad vs. Galaxy Ride</h2>
+    <div class="vs">
+      <div class="card"><h3>🎡 Klassisches Glücksrad</h3><ul><li>Drehen: analog, bekannt, austauschbar</li><li>Kein Bezug zu Produkt oder Marke</li><li>Gewinn ist nur ein Feld auf dem Rad</li></ul></div>
+      <div class="card new"><h3>🚀 Galaxy Ride</h3><ul><li>Pinch-to-Zoom: digital, intuitiv, überraschend</li><li>Fliegt durch die Samsung Galaxy, die Marke ist das Spielfeld</li><li>Der Gewinn ist ein echter Samsung-Service zum Ausprobieren</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>So wird gespielt</h2>
+    <ol class="steps">
+      <li><b>Pinch</b><span>Zwei Finger auf den Screen und schnell auseinanderziehen.</span></li>
+      <li><b>Loslassen &amp; fliegen</b><span>Je schneller die Geste, desto weiter geht der Flug durch die Galaxie.</span></li>
+      <li><b>Landen &amp; gewinnen</b><span>Der Flug bremst sanft ab. Der Planet, auf dem man landet, ist der Gewinn.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Die Planeten</h2>
+    <div class="chips">
+      <span>✨ Galaxy AI</span><span>❤️ Samsung Health</span><span>🏠 SmartThings</span><span>💳 Samsung Wallet</span><span>🗣️ Bixby</span><span>🛍️ Galaxy Store</span><span>☁️ Samsung Cloud</span><span>🛡️ Samsung Knox</span><span>🖥️ Samsung DeX</span><span>🎧 Galaxy Buds</span><span>⌚ Galaxy Watch</span><span>📺 Samsung TV Plus</span><span>📝 Samsung Notes</span><span>🎨 Good Lock</span><span>📤 Quick Share</span><span>📸 Expert RAW</span>
+    </div>
+  </section>
+
+  <section class="cta">
+    <h2>Selbst ausprobieren</h2>
+    <p>Läuft im Browser auf Smartphone, Tablet und Touch-Signage, ganz ohne Installation.</p>
+    <a class="btn" href="./">Galaxy Ride starten 🚀</a>
+  </section>
+</main>
+</body>
+</html>
